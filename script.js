@@ -104,7 +104,8 @@ if (db)
     .limit(100)
     .then(({ data, error }) =>
       error
-        ? ($("#fk [role=status]").textContent = "Komentar gagal dimuat.")
+        ? ($("#fk [role=status]").textContent =
+            "Komentar gagal dimuat: " + error.message)
         : data.reverse().forEach((c) => tampilkan(c)),
     );
 function kirim(id, aksi) {
@@ -124,8 +125,9 @@ function kirim(id, aksi) {
       f.reset();
       s.textContent = "Terkirim ✓";
     } catch (x) {
-      s.textContent =
-        "Gagal terkirim. Periksa koneksi atau ukuran foto, lalu coba lagi.";
+      console.error("Detail error:", x);
+      const detail = x?.message || x?.error_description || String(x);
+      s.textContent = "Gagal terkirim (" + detail + ")";
     }
     b.disabled = false;
   };
@@ -136,18 +138,33 @@ kirim("#fp", async ({ nama, email, pesan }) => {
 });
 kirim("#fk", async ({ nama, isi, foto }) => {
   let url = null;
-  if (foto.size) {
-    const path = crypto.randomUUID() + "." + foto.type.split("/")[1];
-    const { error } = await db.storage.from("avatar").upload(path, foto);
-    if (error) throw error;
+  if (foto && foto.size > 0) {
+    if (foto.size > 2 * 1024 * 1024) {
+      throw new Error("Ukuran foto melebihi 2 MB");
+    }
+    const extMap = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+    const ext = extMap[foto.type] || foto.name.split(".").pop() || "jpg";
+    const path = crypto.randomUUID() + "." + ext;
+    const { error: uploadErr } = await db.storage
+      .from("avatar")
+      .upload(path, foto, { contentType: foto.type, upsert: false });
+    if (uploadErr) {
+      throw new Error("Upload avatar gagal: " + uploadErr.message);
+    }
     url = db.storage.from("avatar").getPublicUrl(path).data.publicUrl;
   }
-  const { data, error } = await db
+  const { data, error: insertErr } = await db
     .from("komentar")
     .insert({ nama, isi, foto: url })
     .select()
     .single();
-  if (error) throw error;
+  if (insertErr) {
+    throw new Error("Simpan komentar gagal: " + insertErr.message);
+  }
   tampilkan(data, true);
 });
 // animasi keluar halaman
