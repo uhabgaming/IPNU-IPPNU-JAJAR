@@ -1,9 +1,11 @@
 // Daftar kegiatan: [nama file foto di folder img, judul, keterangan]
 const KEGIATAN = [
   [
-    "bagi-takjilpagarnusa",
-    "Bagi Takjil Bersama Pagar Nusa",
-    "Berbagi takjil bersama anggota dan Pagar Nusa.",
+    [
+      "bagitakjilbersamaPAGARNUSA",
+      "Bagi Takjil Bersama Pagar Nusa",
+      "Berbagi takjil bersama anggota dan Pagar Nusa.",
+    ],
   ],
   [
     "dokumentasibufest",
